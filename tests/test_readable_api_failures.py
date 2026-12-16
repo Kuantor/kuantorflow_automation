@@ -321,3 +321,35 @@ def test_the_chat_failure_is_logged(user_client, failing_mykola,
             if "CHAT-FAILED" in l]
     assert line, "no CHAT-FAILED line in mykola.log"
     assert "invalid x-api-key" in line[-1]
+
+
+# --- an empty key in .env ---------------------------------------------------
+
+def test_an_empty_key_counts_as_no_key(monkeypatch):
+    """`ANTHROPIC_API_KEY=` with nothing after it, as the line is left when the
+    key is deleted but the name is not. python-dotenv sets that to "", and every
+    check that decides whether a paid feature is offered must read "" as absent:
+    the translator list, the generation panels and the Quiz's verdict call."""
+    import web
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+
+    assert "claude" not in [t.slug for t in parsers.available_translators()]
+    assert web._generation_available() is False
+
+
+def test_an_empty_key_gives_a_dictionary_only_card_without_calling_claude(
+        monkeypatch, oxford):
+    """The lookup must not even try: with the key empty, a call would be a
+    401 at best."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+
+    def must_not_be_called(word, code):
+        raise AssertionError("Claude was called with an empty key")
+
+    monkeypatch.setattr(parsers, "_claude_dictionary", must_not_be_called)
+    cards = parsers.lookup_word("scholar", translator="claude",
+                                explanatory_dictionary="oxford")
+
+    assert len(cards) == 1
+    assert not cards[0].get("translation_ukr")
