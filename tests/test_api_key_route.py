@@ -140,22 +140,26 @@ def test_env_example_gives_the_default_translator_a_slot():
     assert "\nANTHROPIC_API_KEY=" in example
 
 
-def test_the_deploy_notes_no_longer_send_the_key_to_the_agents_env():
-    """`CLAUDE.md` is what a deploy is read from, and it said the opposite."""
+def test_the_deploy_notes_keep_the_key_in_one_file():
+    """`CLAUDE.md` is what a deploy is read from. Since kuantorflow#667 the key
+    lives in `kuantorflow/.env` and nowhere else: Mykola runs only inside the
+    app and reads the same variable, so `ai_agent/.env` holds no copy.
+
+    The premise changed with #667. Until then the passage had to say the copy
+    was deliberate and that a rotation meant **both files**; a passage that
+    still says so would send a deploy to keep a second copy of the key that
+    nothing reads, which after the 15 Dec 2026 leak is the opposite of the rule.
+    """
     guidance = (KUANTORFLOW_PATH / "CLAUDE.md").read_text(encoding="utf-8")
     at = guidance.index("ANTHROPIC_API_KEY` belongs in")
 
-    passage = guidance[at:at + 1600]
+    passage = guidance[at:at + 600]
     assert "kuantorflow/.env" in passage[:200]
-    # The duplication is deliberate and has a cost; the passage has to say so,
-    # because a rotation that happens in one file and not the other puts the
-    # app and Mykola on different keys with nothing to report it. Scoped to the
-    # passage rather than the file, and on the whole phrase rather than its
-    # words: the sentence above this one *also* contains "both files" -- "with
-    # both files set, this one is used" -- so deleting the rotation warning
-    # entirely still left a version of this assertion green. Proved by deleting
-    # it, which is the only reason that was noticed.
-    assert "rotating **both files**" in passage
+    assert "only there" in passage, "the one-file rule is not stated"
+    # Whole phrases, scoped to the passage: the #412 history elsewhere in the
+    # file may still name the old file.
+    assert "rotating **both files**" not in passage
+    assert "keeps a copy" not in passage
 
 
 # --- what a missing agent does, and no longer does quietly ------------------

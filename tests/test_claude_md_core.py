@@ -114,11 +114,14 @@ def test_the_database_switch_is_the_one_the_tier_reads():
     assert readers, f"no *_db.py test reads {switch.group(1)}"
 
 
-def test_the_runbook_kept_the_key_rotation_warning():
+def test_the_runbook_keeps_the_key_in_one_file():
     """The deploy passage the key-route test pins moved with the runbook; the
-    core keeps the short form."""
+    core keeps the short form. Both state the one-file rule (kuantorflow#667),
+    and neither still asks for a second copy in `ai_agent/.env`."""
     runbook = (APP / "docs" / "dev" / "deploy.md").read_text(encoding="utf-8")
 
     for text in (CORE, runbook):
         at = text.index("ANTHROPIC_API_KEY` belongs in")
-        assert "rotating **both files**" in text[at:at + 1600]
+        passage = text[at:at + 1600]
+        assert "only there" in passage
+        assert "rotating **both files**" not in passage
