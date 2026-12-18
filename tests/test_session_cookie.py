@@ -52,7 +52,7 @@ def test_the_session_cookie_is_sent_with_all_three_attributes(fresh_client,
     that wrote a session. kuantorflow#199 removed the gate, so this drives
     #164's anonymous message counter instead -- now the first thing an
     anonymous visitor does that writes one. The model call is replaced by a
-    stub: the point here is the cookie, and a real message costs Opus tokens.
+    stub: the point here is the cookie, and a real message costs model tokens.
 
     This matters **more** now rather than less. With the gate gone this cookie
     is the app's entire authentication state, and `is_admin()` reads

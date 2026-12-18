@@ -240,6 +240,23 @@ def test_the_report_totals_per_day_feature_and_model(logs):
     assert len(totals) == 4, "the tool line and the other mykola.log line are not usage"
 
 
+def test_a_mykola_line_that_names_its_model_is_reported_under_it(logs):
+    """Since ai_agent#99 Mykola answers on Sonnet 5.5 and his usage line says
+    so (`model=`). The lines before it name no model and were all Opus 5, so
+    they keep the default -- a week that spans the switch prices each line at
+    the rate of the model that wrote it, not one guess for both."""
+    with open(logs / "mykola.log", "a", encoding="utf-8") as log:
+        log.write("2026-10-08 09:00:00 in=3 out=90 cache_write=0 cache_read=5900 "
+                  "stop=end_turn first=1.20 total=2.10 fast=no model=claude-sonnet-5-5\n")
+    report = _report()
+    totals = report.summarise(report.read_records(logs, "claude-opus-5"))
+
+    assert totals[("2026-10-08", "mykola", "claude-sonnet-5-5")] == {
+        "calls": 1, "in": 3, "out": 90, "cache_write": 0, "cache_read": 5900}
+    assert totals[("2026-10-07", "mykola", "claude-opus-5")]["calls"] == 1, \
+        "a line with no model= is still the default's"
+
+
 def test_the_report_reads_rotated_files_too(logs):
     (logs / "model_usage.log.2026-09-07").write_text(
         "2026-09-07 10:00:00 MODEL-USAGE feature=split model=haiku in=10 out=5 "
