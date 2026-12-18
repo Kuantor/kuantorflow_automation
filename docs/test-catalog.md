@@ -1857,6 +1857,30 @@ Two properties are load-bearing and easy to lose: the registry resolves fetchers
 | `test_the_panel_explains_an_unconfigured_deployment` | It names the environment variables, because the person reading it is the one who can set them. |
 | `test_a_provider_that_cannot_group_says_so_in_the_panel` | A real difference between the options, stated where the choice is made. |
 
+## test_csrf.py — every change carries the CSRF token (17 cases)
+
+kuantorflow#647. One `before_request` refuses a POST, PUT, PATCH or DELETE without the session's token; forms send it as a hidden field and `static/js/csrf.js` adds it to every `fetch`. `conftest.CsrfClient` sends it for every other test; `csrf=False` turns that off here.
+
+| Test | What it checks |
+| --- | --- |
+| `test_every_changing_route_refuses_a_request_without_the_token` | Every route from `app.url_map` that takes a changing method answers 400 without a token, except `web.CSRF_EXEMPT`; at least 26 routes, so the walk cannot pass by finding none. |
+| `test_a_wrong_token_is_refused_and_the_right_one_accepted` | A foreign token is 400; the session's own, as header or as form field, gets through. |
+| `test_no_session_token_means_no_request_gets_through` | A visitor with no session cannot pass with an empty header. |
+| `test_the_token_is_made_once_per_session_and_is_long` | The same token on every page of a session, at least 32 characters. |
+| `test_a_json_route_is_refused_in_json_and_a_page_with_a_page` | A fetch route gets JSON with an `error`; a form gets an HTML page that says to reload. |
+| `test_a_refusal_is_logged_with_the_account_id_never_the_email` | One `CSRF-REFUSED` line in `requests.log` with endpoint, reason and account id, and no email. |
+| `test_the_exemptions_are_exactly_the_named_ones_each_with_a_reason` | Only `visit_ping` is exempt, and each exemption states its reason. |
+| `test_the_visit_ping_needs_no_token` | `sendBeacon` cannot set a header, so the ping still works without one. |
+| `test_every_post_form_in_the_templates_carries_the_token` | Every `method="POST"` form in `templates/` has `csrf_field()` before its `</form>`. |
+| `test_a_rendered_form_holds_the_sessions_token` | The hidden field on a real page holds this session's token. |
+| `test_the_page_carries_the_token_and_the_fetch_helper_before_any_script` | `base.html`'s head has the meta tag and `csrf.js`, and no other script before it. |
+| `test_the_fetch_helper_sends_the_header_on_every_changing_request` | `csrf.js` run in node: a same-origin POST (any case, `Request` objects too) gets the header; a GET or another origin does not; the caller's own headers survive. |
+| `test_every_page_that_posts_is_built_on_base_html` | Every template that posts extends `base.html`, so it has the helper. |
+| `test_the_standalone_chat_page_sends_the_header` | Mykola's own page, rendered from ai_agent's template, sends the session's token. |
+| `test_get_logout_no_longer_signs_anyone_out` | `GET /logout` keeps the user and shows a POST form with the token. |
+| `test_post_logout_signs_out` | `POST /logout` drops the user and redirects. |
+| `test_the_sign_out_control_posts` | The widget's *Sign out* is a form button, not a link. |
+
 ## Keeping this current (issue #14)
 
 This document goes stale silently — it claimed 94 tests while the suite had

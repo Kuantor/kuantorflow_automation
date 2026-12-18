@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from dotenv import load_dotenv
+from flask.testing import FlaskClient
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -278,6 +279,30 @@ def _stub_everywhere(monkeypatch, app_mod, name, value, raising=False):
     monkeypatch.setattr(app_mod, name, value, raising=False)
 
 
+UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+class CsrfClient(FlaskClient):
+    """A test client that sends the CSRF token, as the site's pages do (kuantorflow#647).
+
+    Every request that changes data needs the session's token in an
+    `X-CSRF-Token` header. Several hundred tests POST, and none of them is
+    about the token, so the client supplies it: it puts a token in the session
+    if there is none yet, the way a page render would, and sends it back.
+
+    `csrf=False` sends nothing, for the tests that are about the check itself.
+    """
+
+    def open(self, *args, csrf=True, **kwargs):
+        if csrf and str(kwargs.get("method", "GET")).upper() in UNSAFE_METHODS:
+            with self.session_transaction() as session:
+                token = session.setdefault("csrf_token", "test-csrf-token")
+            headers = dict(kwargs.pop("headers", None) or {})
+            headers.setdefault("X-CSRF-Token", token)
+            kwargs["headers"] = headers
+        return super().open(*args, **kwargs)
+
+
 @pytest.fixture()
 def app_module(monkeypatch):
     """The imported app module with a stubbed topic list, so that no test
@@ -288,6 +313,9 @@ def app_module(monkeypatch):
     """
     import app as app_mod
 
+    # Every client the suite makes sends the CSRF token (kuantorflow#647),
+    # including the few tests that call `app.test_client()` themselves.
+    monkeypatch.setattr(app_mod.app, "test_client_class", CsrfClient)
     _stub_everywhere(monkeypatch, app_mod, "get_topics",
                      lambda owner_id=None, **kw: [])
     # The index page reads the grouped shape now (kuantorflow#218); /topics.json

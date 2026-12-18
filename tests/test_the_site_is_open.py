@@ -73,22 +73,30 @@ def test_nothing_reads_a_keyword_any_more(app_module):
     assert not hasattr(web, "ACCESS_KEYWORD")
 
 
-def test_the_only_before_requests_are_the_request_log_and_the_session_repair(
+def test_the_only_before_requests_are_the_request_log_the_csrf_check_and_the_session_repair(
         app_module):
-    """Exactly two, by name, because this is where a gate would return --
+    """Exactly three, by name, because this is where a gate would return --
     `before_request` is the hook that blocks every page at once, and a new
     one is a one-line change. #148's session repair, and #555's request log,
     which only starts a clock and an id. It can never answer the request
     itself: it returns None, and a hook that returned a response would be a
-    gate."""
+    gate.
+
+    #647's CSRF check is the third, and it *can* answer: it refuses a change
+    that lacks the session's token. That is not a gate, because it never
+    answers a request that only reads, so every page stays open. Pinned below
+    for every page-shaped method, with no token and no session at all."""
     import web
 
     hooks = [f.__name__ for f in app_module.app.before_request_funcs[None]]
 
-    assert hooks == ["_start_request_log",
+    assert hooks == ["_start_request_log", "_check_csrf",
                      "drop_identity_from_before_the_users_table"], hooks
     with app_module.app.test_request_context("/"):
         assert web._start_request_log() is None
+    for method in ("GET", "HEAD", "OPTIONS"):
+        with app_module.app.test_request_context("/", method=method):
+            assert web._check_csrf() is None, method
 
 
 # --- what the keyword was actually protecting -------------------------------
