@@ -1881,6 +1881,17 @@ kuantorflow#647. One `before_request` refuses a POST, PUT, PATCH or DELETE witho
 | `test_post_logout_signs_out` | `POST /logout` drops the user and redirects. |
 | `test_the_sign_out_control_posts` | The widget's *Sign out* is a form button, not a link. |
 
+## test_applog_one_handler.py — one handler per log file under concurrent first writes (4 cases)
+
+kuantorflow#672. The local dev server wrote each `requests.log` line four or five times: `applog._logger()` checked `_configured`, built a handler and only then marked the logger configured, so the burst of requests a page load sends after a start or reload raced the check and each thread added a handler. The window is narrow, so the `slow_handler` fixture makes the handler's constructor sleep, as a slow disk would; that makes the race certain without the lock and changes nothing with it.
+
+| Test | What it checks |
+| --- | --- |
+| `test_threads_racing_the_first_write_leave_one_handler` | Eight threads writing first leave one handler and eight lines, one per write. |
+| `test_a_racing_thread_does_not_rebuild_a_configured_logger` | The check is repeated under the lock: the handler is built once, not torn down and rebuilt by each thread that waited, which would close it under a writer. |
+| `test_concurrent_first_requests_write_one_line_each` | The bug as seen: eight concurrent requests after a reconfigure write eight `REQUEST` lines, one per rid. |
+| `test_the_agent_logs_copy_one_handler` | `attach_agent_logs()` copies mykola's handlers to ai_agent's loggers, so a duplicate there would be copied too. |
+
 ## Keeping this current (issue #14)
 
 This document goes stale silently — it claimed 94 tests while the suite had
