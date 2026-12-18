@@ -13,9 +13,9 @@ account untouched. Same situation, opposite outcome.
 
 Three pools each now -- yours, everybody-anonymous's, everybody's -- so neither
 column has a gap. The `:all` row is what bounds the bill, and it matters most
-for chat: `ai_agent` answers with `claude-opus-5` where every call this repo
-makes itself uses Haiku, so one message costs roughly thirty times one
-generated text.
+for chat: `ai_agent` answers with `claude-sonnet-5-5` (Opus until ai_agent#99)
+where every call this repo makes itself uses Haiku, so one message costs
+roughly ten times one generated text.
 
 Against a real database, because the whole mechanism is one conditional UPDATE
 and the offline fakes agree with any clause.

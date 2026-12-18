@@ -114,7 +114,7 @@ def test_the_chat_still_refuses_past_the_anonymous_allowance(fresh_client,
                                                              monkeypatch):
     """#164's session nudge, which is the first thing an anonymous visitor
     meets. Pinned here because the chat is the most expensive path in the app
-    -- `ai_agent` answers with `claude-opus-5`, where everything this repo
+    -- `ai_agent` answers with `claude-sonnet-5-5`, where everything this repo
     calls itself is Haiku.
 
     `MYKOLA_AVAILABLE` is forced on the way every other chat test does it:
