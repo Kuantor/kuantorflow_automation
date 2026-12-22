@@ -26,6 +26,10 @@ import pytest
 import games
 import utils
 
+# Every deck query ends with the card-kind filter (kuantorflow#656): word cards
+# unless a caller asks for more. Read from utils, not restated.
+WORDS = (utils.CARD_WORD,)
+
 
 SECTIONS = [
     ("B2–C1 Conversational Topics", [("Work and careers", 20), ("Travel", 20)]),
@@ -181,7 +185,7 @@ def test_several_topics_are_one_query_with_one_placeholder_each(sql):
     assert len(sql) == 1
     statement, params = sql[0]
     assert "t.name IN (%s, %s, %s)" in statement
-    assert params == ("Work", "Travel", "animals")
+    assert params == ("Work", "Travel", "animals") + WORDS
 
 
 def test_the_names_travel_as_parameters(sql):
@@ -191,7 +195,7 @@ def test_the_names_travel_as_parameters(sql):
 
     statement, params = sql[0]
     assert "DROP TABLE" not in statement
-    assert params == ("'; DROP TABLE flashcards; --",)
+    assert params == ("'; DROP TABLE flashcards; --",) + WORDS
 
 
 def test_the_owner_filter_still_applies(sql):
@@ -200,7 +204,7 @@ def test_the_owner_filter_still_applies(sql):
 
     statement, params = sql[0]
     assert "f.added_by_user_id = %s" in statement
-    assert params == ("Work", 7)
+    assert params == ("Work", 7) + WORDS
 
 
 def test_no_owner_means_every_card_not_nobodys(sql):
@@ -208,7 +212,7 @@ def test_no_owner_means_every_card_not_nobodys(sql):
 
     statement, params = sql[0]
     assert "added_by_user_id" not in statement
-    assert params == ("Work",)
+    assert params == ("Work",) + WORDS
 
 
 def test_one_topic_goes_through_the_same_query(sql):
@@ -218,7 +222,7 @@ def test_one_topic_goes_through_the_same_query(sql):
 
     statement, params = sql[0]
     assert "t.name IN (%s)" in statement
-    assert params == ("Work",)
+    assert params == ("Work",) + WORDS
 
 
 def test_examples_are_still_deserialised(sql):

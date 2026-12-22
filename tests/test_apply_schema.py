@@ -874,8 +874,8 @@ def _pre_215_objects():
 
 
 def _migrated_objects():
-    """Everything #207, #215, #382 and #390 create, so only the *data* can be
-    outstanding."""
+    """Everything #207, #215, #382, #390 and #656 create, so only the *data*
+    can be outstanding."""
     return _pre_215_objects() | {
         Table("topic_sections"),
         Column("topics", "section_id"),
@@ -893,6 +893,9 @@ def _migrated_objects():
         # because NULL is the right answer for every row that predates them.
         Column("flashcards", "explanation_source"),
         Column("flashcards", "examples_source"),
+        # kuantorflow#656. One column with a default, so again no data step:
+        # every card that predates it is a word.
+        Column("flashcards", "kind"),
     }
 
 

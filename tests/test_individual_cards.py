@@ -21,6 +21,10 @@ import utils
 from conftest import in_other
 from conftest import TEST_USER_ID
 
+# Every deck query ends with the card-kind filter (kuantorflow#656): word cards
+# unless a caller asks for more. Read from utils, not restated.
+WORDS = (utils.CARD_WORD,)
+
 STORED_CARD = {
     "id": 1, "word": "resilient", "pos": "adjective",
     "explanation_en": "able to recover quickly", "examples_en": [],
@@ -180,7 +184,7 @@ def test_no_owner_means_no_clause_at_all(monkeypatch):
     utils.get_flashcards_by_topic("character")
     query, params = cursor.queries[0]
     assert "added_by_user_id" not in query
-    assert params == ("character",)
+    assert params == ("character",) + WORDS
 
 
 def test_an_owner_adds_an_equality_clause(monkeypatch):
@@ -188,7 +192,7 @@ def test_an_owner_adds_an_equality_clause(monkeypatch):
     utils.get_flashcards_by_topic("character", owner_id=TEST_USER_ID)
     query, params = cursor.queries[0]
     assert "added_by_user_id = %s" in query
-    assert params == ("character", TEST_USER_ID)
+    assert params == ("character", TEST_USER_ID) + WORDS
     # Equality, not inequality: '!= other' would silently drop unowned rows,
     # which is the NULL trap this setting lives closest to.
     assert "!=" not in query

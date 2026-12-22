@@ -462,7 +462,9 @@ class FakeCardCursor:
     Each canned row says what the database *contains*, not what should happen:
 
     - `card` — the row behind ``SELECT ... FROM flashcards WHERE id``, as
-      ``(word, topic, topic_id, added_by_user_id)``. None means no such card.
+      ``(word, topic, topic_id, added_by_user_id[, kind])``. None means no
+      such card. A four-item row is a word card, as the column's default makes
+      every card the database held before kuantorflow#656.
     - `duplicate` — the answer to the word+pos check; None means "not a
       duplicate", which is what lets a save proceed.
     - `topic` — the row behind ``SELECT id, name FROM topics WHERE name``, as
@@ -518,6 +520,8 @@ class FakeCardCursor:
         # The card's own row. Since kuantorflow#210 the move reads it joined to
         # topics, for the topic's name (`... WHERE f.id = %s`).
         if "FROM flashcards WHERE id" in self._last or "WHERE f.id =" in self._last:
+            if self.card is not None and len(self.card) == 4:
+                return tuple(self.card) + ("word",)
             return self.card
         return self.duplicate       # the word+pos duplicate check
 
