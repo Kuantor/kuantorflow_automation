@@ -243,3 +243,15 @@ def test_day_start_is_learner_day_read_backwards(day):
 
     assert recall.learner_day(start) == day
     assert recall.learner_day(start - timedelta(seconds=1)) == day - timedelta(days=1)
+
+
+def test_a_word_not_answered_today_does_not_hide_the_ones_after_it():
+    """`start_of_day_dates()` skips a word with no answer today and goes on to
+    the next; stopping there would drop the rest from today's list."""
+    quiet = _answers((LAST_WEEK, True))
+    played = _answers((LAST_WEEK, True), (THIS_MORNING, True))
+
+    dates, answered = recall.start_of_day_dates({RESIGN: quiet, DELEGATE: played}, date(2026, 9, 30))
+
+    assert answered == {DELEGATE}
+    assert dates == {DELEGATE: date(2026, 9, 25)}

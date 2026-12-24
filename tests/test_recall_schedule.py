@@ -74,6 +74,14 @@ def test_ease_never_falls_below_the_floor():
     assert s.lapses == 14
 
 
+def test_the_ease_floor_is_1_3():
+    """The rule's own number. Compared with `recall.MIN_EASE`, the test above
+    agrees with whatever the constant says, so changing it went unnoticed."""
+    s = replay([checked(at(day), correct=False) for day in range(1, 15)])
+
+    assert s.ease == pytest.approx(1.3)
+
+
 def test_a_pass_after_a_lapse_climbs_from_one_again_at_the_lower_ease():
     s = replay([checked(at(1)), checked(at(2)), checked(at(8), correct=False),
                 checked(at(9)), checked(at(10)), checked(at(16))])
@@ -154,6 +162,14 @@ def test_a_pass_before_the_word_is_due_changes_nothing():
     assert with_practice == on_time
 
 
+def test_a_review_after_early_practice_still_moves_the_schedule():
+    """Practice on the 3rd is skipped, and only it: the due review on the 8th
+    counts. Ending the replay at the early pass would freeze the word."""
+    s = replay([checked(at(1)), checked(at(2)), checked(at(3)), checked(at(8))])
+
+    assert (s.reps, s.interval_days, s.due_on) == (3, 15, sept(23))
+
+
 def test_a_fail_before_the_word_is_due_is_a_real_lapse():
     """Forgetting sooner than scheduled is exactly what a lapse is."""
     s = replay([checked(at(1)), checked(at(2)), checked(at(3), correct=False)])
@@ -193,6 +209,13 @@ def test_ticks_alone_grow_by_half_and_stop_at_the_cap():
     assert s1.interval_days == 1
     assert s2.interval_days == 4
     assert s4.interval_days == recall.WEAK_PASS_CAP
+
+
+def test_ticks_alone_never_pass_six_days():
+    """The rule's own number, for the same reason as the ease floor's."""
+    s = replay([ticked(at(day)) for day in (1, 2, 6, 12, 18)])
+
+    assert s.interval_days == 6
 
 
 def test_a_tick_never_shortens_an_interval_checked_answers_earned():
