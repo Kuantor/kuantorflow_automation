@@ -101,7 +101,8 @@ def test_duplicate_check_is_null_safe_on_pos(monkeypatch):
     utils.save_flashcard({"word": "ubiquitous", "topic": "vocab"})
     check_query, params = cursor.queries[0]
     assert "pos <=> %s" in check_query
-    assert params == ("ubiquitous", None)
+    # and only against words: a question never blocks one (kuantorflow#656)
+    assert params == ("ubiquitous", None, utils.CARD_WORD)
 
 
 # --- flashcard_word_exists (the early-warning check, #145) ---------------------

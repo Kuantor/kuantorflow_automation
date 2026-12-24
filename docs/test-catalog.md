@@ -1892,6 +1892,54 @@ kuantorflow#672. The local dev server wrote each `requests.log` line four or fiv
 | `test_concurrent_first_requests_write_one_line_each` | The bug as seen: eight concurrent requests after a reconfigure write eight `REQUEST` lines, one per rid. |
 | `test_the_agent_logs_copy_one_handler` | `attach_agent_logs()` copies mykola's handlers to ai_agent's loggers, so a duplicate there would be copied too. |
 
+## test_interview_deck.py — interview questions on the words' schedule (24 tests, 35 cases)
+
+kuantorflow#656. A question card is a `flashcards` row with `kind='question'`, the learner's best answer on the back, in a private topic; `/interview` deals the learner's own, due first, and a self-marked answer goes into the answer log as a game's does. The `question_deck` fixture serves cards the way the real query does, words unless `kinds` asks for more; the `interview` fixture pins today and records what a mark writes. The import is tested through `parse_questions()`, a pure function.
+
+| Test | What it checks |
+| --- | --- |
+| `test_an_interview_answer_is_self_marked_and_interview_is_no_game` | `games.INTERVIEW` is self-marked, counted in `recall.SELF_MARKED_GAMES`, and not in `ACTIVITIES`, so no game surface lists it. |
+| `test_a_questions_marks_replay_to_the_schedule_a_words_ticks_would` | The ticket's replay test: a question's marks give the schedule *Fill the gap*'s ticks give (#484), and not a checked game's. |
+| `test_a_second_mark_the_same_day_does_not_move_the_schedule` | Only the first answer of the day moves a question. |
+| `test_the_deck_query_returns_words_unless_asked` | `get_flashcards_by_topic(s)` default to `kinds=('word',)`, read from the signature; the SQL half is in the `_db` file. |
+| `test_no_game_deals_a_question` | Each built game, over a topic holding only questions, shows no question text. |
+| `test_the_word_review_never_lists_a_question` | `/review` lists no question even when one is due. |
+| `test_the_word_list_and_its_csv_leave_questions_out` | The topic's printable word list and CSV keep words and drop questions. |
+| `test_an_anonymous_visitor_is_asked_to_sign_in` | `/interview` signed out: a sign-in message, no question. |
+| `test_the_most_overdue_question_comes_first` | Due first, most overdue first; the counts `2 due today`, `1 new`; a question due next week is not dealt. |
+| `test_the_answer_and_the_marks_are_behind_the_reveal` | The answer and both mark buttons sit inside the `<details>` *Show my answer*. |
+| `test_new_questions_follow_the_due_ones` | With none due, the oldest never-answered question is dealt. |
+| `test_the_page_stops_when_nothing_is_left` | Nothing due: the page says so and names the next date, with no card. |
+| `test_a_mark_writes_one_self_marked_answer` | *I had it* records one answer under `interview` and refreshes that question's schedule. |
+| `test_i_didnt_is_a_failed_answer` | *I didn't* records a miss. |
+| `test_a_card_that_is_not_your_question_is_not_found` | Another learner's question, a word card's id, or none: 404 and nothing written (3 cases). |
+| `test_an_anonymous_mark_is_refused` | A signed-out mark is 403 and writes nothing. |
+| `test_a_mark_is_logged_as_one_round` | One `ROUND` line, `game=interview stage=marked`, in `games.log`. |
+| `test_the_review_page_links_to_the_questions_for_their_owner` | `/review` links to `/interview` for a learner with questions. |
+| `test_the_review_page_has_no_link_for_somebody_without_questions` | ...and not for a visitor without any. |
+| `test_a_three_question_file_gives_three_cards` | The plain layout: three `## ` questions, three cards; a `Source:` line ends its answer. |
+| `test_a_question_without_an_answer_is_refused_by_name` | A question with no answer is refused, its heading named. |
+| `test_a_question_too_long_for_a_card_is_refused_by_name` | A question over 255 characters is refused. |
+| `test_a_bad_file_adds_nothing` | One bad question: the script saves nothing and exits 1. |
+| `test_a_mock_analysis_is_read_in_its_own_layout` | The mock-review layout: the question and the strong answer, bold dropped, *what I said* left out, the title as the source. |
+
+## test_interview_deck_db.py — interview questions against a real MySQL (10 tests, 10 cases)
+
+kuantorflow#656, the SQL halves: the `kind` column and its migration, the deck query's filter, the per-owner dedupe that makes the import idempotent, and the privacy guards. Opt-in (`RUN_DB_ROUNDTRIP=1`), in a scratch database built by `apply_schema.py`.
+
+| Test | What it checks |
+| --- | --- |
+| `test_the_schema_gives_every_card_a_kind_that_defaults_to_word` | A fresh database: a saved card is a `word`. |
+| `test_an_old_database_gains_the_column_with_every_card_a_word` | The migration: drop the column, rerun `apply_schema.py`, and the existing card is back as a word. |
+| `test_the_deck_query_returns_words_unless_asked` | The SQL filter: words by default, both kinds with `kinds=None`. |
+| `test_the_import_dedupe_is_per_owner` | The same question twice for one learner adds one card; another learner's copy and a same-text word are not blocked. |
+| `test_the_import_files_into_a_private_topic` | The new topic is private, in the learner's namespace. |
+| `test_the_import_refuses_a_public_topic` | `ensure_private_topic` refuses an existing public topic. |
+| `test_another_learner_sees_none_of_it` | Another learner gets no question from `question_cards` or the deck query, and is denied a move, an edit and a delete. |
+| `test_a_question_moves_only_into_its_owners_private_topics` | A move into a public or unknown topic is `private_only`; into the owner's private topic it moves. |
+| `test_a_topic_holding_questions_cannot_be_made_public` | `set_topic_visibility` refuses with `questions`, and the topic stays private. |
+| `test_a_mark_and_the_rebuild_agree` | The ticket: `rebuild_schedules()` gives the row the live refresh wrote. |
+
 ## Keeping this current (issue #14)
 
 This document goes stale silently — it claimed 94 tests while the suite had

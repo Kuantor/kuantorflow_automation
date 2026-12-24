@@ -235,8 +235,11 @@ def test_a_tick_is_weaker_than_a_checked_pass_at_every_step():
 # --- which games are self-marked -------------------------------------------------
 
 def test_self_marked_games_come_from_the_one_declaration():
+    """The games' own flags, and the interview review's (kuantorflow#656),
+    which is declared beside the games rather than among them."""
     assert recall.SELF_MARKED_GAMES == {
-        slug for slug, a in games.ACTIVITIES.items() if a.self_marked}
+        a.slug for a in (*games.ACTIVITIES.values(), games.INTERVIEW)
+        if a.self_marked}
 
 
 def test_a_log_row_becomes_an_answer_with_the_right_weight():
