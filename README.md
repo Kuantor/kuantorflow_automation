@@ -114,3 +114,7 @@ The site once sat behind an "Enter keyword" screen. kuantorflow#199 removed
 it, so a scripted session just makes the request, and
 `tests/test_the_site_is_open.py` asserts that the site stays open. What bounds
 it now is a daily ceiling on each paid action.
+
+## License
+
+© 2026 Anton Kuznietsov. All rights reserved. The code is public for reading and review.
